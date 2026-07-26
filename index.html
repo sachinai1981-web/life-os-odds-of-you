@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Odds of You — Life OS</title>
+<meta name="description" content="The probability you actually hit the goal, from your own adherence rate. Monte-Carlo, deterministic, honest.">
+<style>
+:root{
+  --paper:oklch(96.5% 0.009 85);--leaf:oklch(98.5% 0.006 85);--ink:oklch(23% 0.014 60);
+  --muted:oklch(52% 0.012 70);--hair:oklch(84% 0.01 80);
+  --red:oklch(55% 0.192 27);--blue:oklch(46% 0.095 248);--blue-soft:oklch(46% 0.095 248 / 0.14);--good:oklch(52% 0.13 155);--warn:oklch(62% 0.14 65);
+  --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,"Times New Roman",serif;
+  --sans:ui-sans-serif,"Helvetica Neue","Segoe UI",Arial,sans-serif;
+  --mono:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  --t-kicker:0.72rem;--t-caption:0.78rem;--t-small:0.9rem;
+  --t-body:clamp(1.02rem,0.96rem + 0.3vw,1.16rem);--t-h3:clamp(1.15rem,1rem + 0.7vw,1.5rem);--t-h1:clamp(2.4rem,1.5rem + 4vw,4.6rem);
+  --gap:clamp(1rem,0.6rem + 1.5vw,2rem);--edge:clamp(1.1rem,0.5rem + 3vw,4rem);--maxw:74rem;--ease:cubic-bezier(0.16,1,0.3,1);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--paper:oklch(19.5% 0.012 60);--leaf:oklch(24% 0.012 60);--ink:oklch(90% 0.011 85);--muted:oklch(64% 0.012 75);--hair:oklch(34% 0.012 65);--red:oklch(66% 0.178 27);--blue:oklch(72% 0.105 245);--blue-soft:oklch(72% 0.105 245 / 0.16);--good:oklch(68% 0.14 155);--warn:oklch(74% 0.13 70);}}
+:root[data-theme=dark]{--paper:oklch(19.5% 0.012 60);--leaf:oklch(24% 0.012 60);--ink:oklch(90% 0.011 85);--muted:oklch(64% 0.012 75);--hair:oklch(34% 0.012 65);--red:oklch(66% 0.178 27);--blue:oklch(72% 0.105 245);--blue-soft:oklch(72% 0.105 245 / 0.16);--good:oklch(68% 0.14 155);--warn:oklch(74% 0.13 70);}
+*,*::before,*::after{box-sizing:border-box;}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.001ms!important;transition-duration:.001ms!important;}}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--serif);font-size:var(--t-body);line-height:1.55;-webkit-font-smoothing:antialiased;}
+h1,h3{font-weight:600;line-height:1.05;margin:0;text-wrap:balance;letter-spacing:-.015em;}
+h1{font-size:var(--t-h1);}h3{font-size:var(--t-h3);}
+a{color:var(--red);text-underline-offset:2px;}
+:focus-visible{outline:2px solid var(--red);outline-offset:2px;border-radius:2px;}
+.wrap{max-width:var(--maxw);margin-inline:auto;padding-inline:var(--edge);}
+.masthead{border-bottom:2px solid var(--ink);position:sticky;top:0;z-index:20;background:color-mix(in oklch,var(--paper) 88%,transparent);backdrop-filter:saturate(1.2);}
+.masthead .wrap{display:flex;align-items:baseline;justify-content:space-between;gap:1rem;padding-block:.7rem;}
+.logo{font-family:var(--sans);font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:var(--t-small);color:var(--ink);text-decoration:none;}.logo b{color:var(--red);}
+.nav-meta{font-family:var(--mono);font-size:var(--t-caption);color:var(--muted);display:flex;gap:1rem;align-items:center;}
+.theme-btn{font:inherit;font-family:var(--mono);font-size:var(--t-caption);background:none;border:1px solid var(--hair);color:var(--muted);padding:.2rem .55rem;border-radius:999px;cursor:pointer;transition:color .2s var(--ease),border-color .2s var(--ease);}
+.theme-btn:hover{color:var(--red);border-color:var(--red);}
+.kicker{font-family:var(--sans);text-transform:uppercase;letter-spacing:.16em;font-size:var(--t-kicker);font-weight:700;color:var(--red);}
+.caption{font-family:var(--sans);font-size:var(--t-caption);color:var(--muted);}
+.mono{font-family:var(--mono);}
+.rule{height:2px;background:var(--ink);border:0;margin:0;}
+.app-head{padding-block:clamp(1.6rem,1rem + 3vw,3.2rem) 1rem;}.app-head h1{margin-top:.3rem;}
+.app-head .dek{max-width:48ch;color:var(--muted);font-style:italic;margin-top:.6rem;}
+.grid2{display:grid;gap:var(--gap);grid-template-columns:1fr;padding-block:var(--gap);}
+@media (min-width:860px){.grid2{grid-template-columns:19rem 1fr;align-items:start;}}
+.panel{border:1.5px solid var(--ink);background:var(--leaf);padding:clamp(1rem,0.7rem + 1vw,1.5rem);}
+.field{display:flex;flex-direction:column;gap:.3rem;margin-bottom:.9rem;}
+.field>label{font-family:var(--sans);font-size:var(--t-caption);text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:700;display:flex;justify-content:space-between;}
+.field>label b{color:var(--red);font-variant-numeric:tabular-nums;}
+input[type=range]{accent-color:var(--red);width:100%;}
+input[type=number]{font:inherit;font-size:var(--t-small);color:var(--ink);background:var(--paper);border:1px solid var(--hair);border-radius:6px;padding:.4rem .5rem;width:100%;}
+input:focus{border-color:var(--red);outline:none;}
+.btn{font:inherit;font-family:var(--sans);font-weight:700;cursor:pointer;background:none;color:var(--muted);border:1px solid var(--hair);border-radius:999px;padding:.35rem .9rem;font-size:var(--t-caption);transition:color .18s,border-color .18s;}
+.btn:hover{color:var(--red);border-color:var(--red);}
+.odds-hero{text-align:center;padding:.5rem 0 1rem;}
+.odds-num{font-size:clamp(3.5rem,2rem + 9vw,7rem);font-weight:600;letter-spacing:-.03em;line-height:1;font-variant-numeric:tabular-nums;}
+.odds-lbl{font-family:var(--sans);text-transform:uppercase;letter-spacing:.12em;font-size:var(--t-caption);color:var(--muted);}
+.pill{display:inline-block;font-family:var(--sans);font-size:var(--t-caption);font-weight:700;text-transform:uppercase;letter-spacing:.06em;padding:.15rem .6rem;border-radius:999px;border:1px solid currentColor;}
+.pill.ahead{color:var(--good);}.pill.on-track{color:var(--blue);}.pill.behind{color:var(--red);}
+.fan{margin:1.2rem 0;}
+.fan .track{position:relative;height:2.6rem;background:var(--paper);border:1px solid var(--hair);border-radius:8px;overflow:hidden;}
+.fan .band{position:absolute;top:0;bottom:0;background:var(--blue-soft);}
+.fan .med{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--blue);}
+.fan .tgt{position:absolute;top:-6px;bottom:-6px;width:2px;background:var(--red);}
+.fan .lbls{display:flex;justify-content:space-between;font-family:var(--mono);font-size:var(--t-caption);color:var(--muted);margin-top:.5rem;}
+.stat-row{display:grid;grid-template-columns:1fr auto;gap:.3rem 1rem;font-family:var(--mono);font-size:var(--t-small);border-top:1px solid var(--hair);padding-top:.55rem;margin-top:.55rem;}
+.stat-row .k{color:var(--muted);}.stat-row .v{text-align:right;font-variant-numeric:tabular-nums;}
+.verdict{border-left:3px solid var(--red);padding:.4rem 0 .4rem .9rem;margin:1rem 0;}
+.verdict.reach{border-color:var(--good);}
+.verdict b{font-family:var(--sans);}
+.lede{font-size:1.05rem;}.lede:first-letter{}
+footer.foot{border-top:2px solid var(--ink);margin-top:clamp(2rem,1rem + 4vw,5rem);padding-block:1.4rem;}
+footer.foot .wrap{display:flex;flex-wrap:wrap;gap:.6rem 1.4rem;justify-content:space-between;font-family:var(--mono);font-size:var(--t-caption);color:var(--muted);}
+</style>
+</head>
+<body>
+<header class="masthead"><div class="wrap">
+  <a class="logo" href="../">LIFE&nbsp;<b>OS</b></a>
+  <div class="nav-meta"><span class="mono">No. 21 · Foresight</span>
+    <button class="theme-btn" id="themeBtn" type="button">☀ Paper</button></div>
+</div></header>
+
+<main class="wrap">
+  <section class="app-head">
+    <p class="kicker">🎲 Foresight · runs 100% in your browser</p>
+    <h1>Odds of You</h1>
+    <p class="dek">Not the odds of the goal — the odds of <em>you</em>. Feed it how often you actually
+      show up and it Monte-Carlos the rest of the calendar to a single number: your real probability of hitting it.</p>
+  </section>
+  <hr class="rule">
+
+  <div class="grid2">
+    <form class="panel" id="ctl" aria-label="Goal parameters">
+      <p class="caption" style="margin:0 0 .8rem">Demo goal · <em id="goalName">Read 6 books this quarter</em></p>
+      <div class="field"><label for="adh">Your adherence rate <b id="adhV">55%</b></label>
+        <input type="range" id="adh" min="0" max="100" step="1" value="55"></div>
+      <div class="field"><label for="rem">Days remaining <b id="remV">70</b></label>
+        <input type="range" id="rem" min="0" max="200" step="1" value="70"></div>
+      <div class="field"><label for="tgt">Target (books)</label>
+        <input type="number" id="tgt" min="0.1" step="0.5" value="6"></div>
+      <div class="field"><label for="pa">Per action (books / day)</label>
+        <input type="number" id="pa" min="0.001" step="0.005" value="0.0556"></div>
+      <div class="field"><label for="alr">Already banked (books)</label>
+        <input type="number" id="alr" min="0" step="0.1" value="0.61"></div>
+      <button class="btn" type="button" id="reset">↺ Reset to demo</button>
+    </form>
+
+    <section>
+      <div class="panel">
+        <div class="odds-hero">
+          <div class="odds-num" id="oddsNum">—</div>
+          <div class="odds-lbl">probability you hit it · <span id="paceP" class="pill behind">behind</span></div>
+        </div>
+
+        <div class="fan" aria-hidden="true">
+          <div class="track" id="track">
+            <div class="band" id="band"></div><div class="med" id="med"></div><div class="tgt" id="tgt2"></div>
+          </div>
+          <div class="lbls"><span>0</span><span id="fanTgt">target 6</span><span id="fanMax">—</span></div>
+        </div>
+        <p class="caption" style="margin-top:-.4rem">Blue band = 10th–90th percentile of where you land · blue line = median · <span style="color:var(--red)">red</span> = target.</p>
+
+        <div class="stat-row">
+          <span class="k">Median landing (p50)</span><span class="v" id="sP50">—</span>
+          <span class="k">Range p10 – p90</span><span class="v" id="sRange">—</span>
+          <span class="k">Deterministic ceiling</span><span class="v" id="sDet">—</span>
+          <span class="k">Adherence for 80% odds</span><span class="v" id="sMin">—</span>
+        </div>
+      </div>
+
+      <div class="verdict" id="verdict"><b>Read the ceiling first.</b> <span id="verdictTxt"></span></div>
+      <p class="lede" id="lede"></p>
+      <p class="caption">Every number is computed here from a seeded Monte-Carlo (2,000 paths) — the same
+        engine the local Python app runs, ported to JavaScript. Nothing leaves this page.</p>
+    </section>
+  </div>
+</main>
+
+<footer class="foot"><div class="wrap">
+  <span>ODDS OF YOU · Monte-Carlo of your own consistency</span>
+  <span><a href="../">← all apps</a></span>
+</div></footer>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const DEMO={adh:55,rem:70,tgt:6,pa:0.0556,alr:0.61};
+
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+function percentile(s,p){if(!s.length)return 0;const i=(p/100)*(s.length-1),lo=Math.floor(i),hi=Math.ceil(i);return lo===hi?s[lo]:s[lo]+(s[hi]-s[lo])*(i-lo);}
+function simulate(adh,rem,pa,target,already,n,seed){
+  adh=Math.min(Math.max(adh,0),1);rem=Math.max(rem|0,0);n=Math.max(n|0,1);
+  const rnd=mulberry32(seed),f=new Array(n);
+  for(let i=0;i<n;i++){let a=0;for(let d=0;d<rem;d++)if(rnd()<adh)a++;f[i]=already+a*pa;}
+  let hit=0;for(let i=0;i<n;i++)if(f[i]>=target)hit++;
+  const s=f.slice().sort((a,b)=>a-b);
+  return{p:hit/n,p10:percentile(s,10),p50:percentile(s,50),p90:percentile(s,90)};
+}
+function deterministicTotal(already,rem,pa){return already+rem*pa;}
+// smallest adherence whose odds clear `conf`, or null (unreachable). Shared-draw bisection.
+function minAdherenceFor(conf,rem,pa,target,already,n,seed){
+  conf=Math.min(Math.max(conf,0),1);rem=Math.max(rem|0,0);n=Math.max(n|0,1);
+  if(rem===0)return already>=target?0:null;
+  const rnd=mulberry32(seed),u=[];
+  for(let i=0;i<n;i++){const row=new Float32Array(rem);for(let d=0;d<rem;d++)row[d]=rnd();u.push(row);}
+  const odds=r=>{let hit=0;for(let i=0;i<n;i++){let a=0;const row=u[i];for(let d=0;d<rem;d++)if(row[d]<r)a++;if(already+a*pa>=target)hit++;}return hit/n;};
+  if(odds(1)<conf)return null;
+  if(odds(0)>=conf)return 0;
+  let lo=0,hi=1;while(hi-lo>0.005){const m=(lo+hi)/2;if(odds(m)>=conf)hi=m;else lo=m;}
+  return Math.round(hi*1000)/1000;
+}
+function paceVerdict(det,target){ // ceiling-relative pace read for the static demo
+  if(det>=target*1.05)return"ahead";
+  if(det<=target*0.95)return"behind";
+  return"on-track";
+}
+const pct=x=>Math.round(x*100)+"%";
+const fmt=x=>(Math.round(x*100)/100).toFixed(2);
+
+function run(){
+  const adh=(+$("#adh").value)/100, rem=+$("#rem").value, target=+$("#tgt").value||0.0001,
+        pa=+$("#pa").value||0.0001, already=+$("#alr").value||0;
+  $("#adhV").textContent=Math.round(adh*100)+"%";
+  $("#remV").textContent=rem;
+  const sim=simulate(adh,rem,pa,target,already,2000,42);
+  const det=deterministicTotal(already,rem,pa);
+  const min80=minAdherenceFor(0.8,rem,pa,target,already,1200,7);
+  const verdict=paceVerdict(det,target);
+
+  $("#oddsNum").textContent=pct(sim.p);
+  const pp=$("#paceP");pp.textContent=verdict;pp.className="pill "+verdict;
+
+  // fan chart scaled to max(target, p90, det)
+  const max=Math.max(target,sim.p90,det)*1.08||1;
+  $("#band").style.left=(sim.p10/max*100)+"%";
+  $("#band").style.width=(Math.max(sim.p90-sim.p10,0)/max*100)+"%";
+  $("#med").style.left=(sim.p50/max*100)+"%";
+  $("#tgt2").style.left=(Math.min(target/max,1)*100)+"%";
+  $("#fanTgt").textContent="target "+fmt(target);
+  $("#fanMax").textContent=fmt(max);
+
+  $("#sP50").textContent=fmt(sim.p50);
+  $("#sRange").textContent=fmt(sim.p10)+" – "+fmt(sim.p90);
+  $("#sDet").textContent=fmt(det);
+  $("#sMin").textContent=min80===null?"unreachable":min80===0?"already there":Math.round(min80*100)+"%";
+
+  const v=$("#verdict"), vt=$("#verdictTxt");
+  if(det<target){
+    v.className="verdict";
+    vt.textContent=`Even logging every single remaining day tops you out at ${fmt(det)} — below the target of ${fmt(target)}. No adherence rate can save this plan. Raise your per-day amount, extend the horizon, or lower the target.`;
+    $("#lede").textContent=`This is the gut-check the odds hide: the ceiling is a fixed ${fmt(det)}. The honest move isn't to try harder — it's to change the plan. Nudge "per action" up until the ceiling clears the red line, then watch your odds appear.`;
+  }else{
+    v.className="verdict reach";
+    vt.textContent=`The plan is reachable — your ceiling of ${fmt(det)} clears the ${fmt(target)} target. At ${Math.round(adh*100)}% adherence your odds are ${pct(sim.p)}${min80!==null&&min80>0?`; ${Math.round(min80*100)}% adherence would make it 80%.`:"."}`;
+    $("#lede").textContent=`You're not fighting the plan anymore — you're fighting your own consistency. Median outcome lands at ${fmt(sim.p50)}. Drag the adherence slider to see exactly how much each point of show-up rate buys you.`;
+  }
+}
+$("#ctl").addEventListener("input",run);
+$("#reset").addEventListener("click",()=>{$("#adh").value=DEMO.adh;$("#rem").value=DEMO.rem;$("#tgt").value=DEMO.tgt;$("#pa").value=DEMO.pa;$("#alr").value=DEMO.alr;run();});
+
+const rootEl=document.documentElement;
+function theme(){return rootEl.getAttribute("data-theme")||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light");}
+function paint(){$("#themeBtn").textContent=theme()==="dark"?"☾ Press Proof":"☀ Paper";}
+$("#themeBtn").addEventListener("click",()=>{rootEl.setAttribute("data-theme",theme()==="dark"?"light":"dark");paint();});
+matchMedia("(prefers-color-scheme:dark)").addEventListener("change",paint);paint();
+run();
+</script>
+</body>
+</html>

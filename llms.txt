@@ -1,0 +1,7 @@
+# Odds of You (Life OS)
+> The real probability you hit a goal, Monte-Carlo'd from your own show-up rate — 100% in your browser.
+
+A single-file, local-first web app. Runs entirely client-side (no server, no network calls); state persists in browser localStorage. Part of the Life OS suite of 30 local-first apps where a language model only narrates and all scoring/simulation is deterministic, auditable code.
+
+Live: https://sachinai1981-web.github.io/life-os-odds-of-you/
+Source: one self-contained index.html — downloadable and forkable.
